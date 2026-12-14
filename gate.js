@@ -8,6 +8,59 @@
   const lifetime = 30 * 86400000;
   const channel = "Taxel-Web-v1";
   let expires = 0, locked = false, timer;
+  let remembered = false, pending = null, checking = null, navigating = false;
+
+  // Only the small public entry page is checked. Weekly content stays encrypted.
+  async function latestConfig() {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 4000);
+    try {
+      const response = await fetch("index.html?check=" + Date.now(), {
+        cache: "no-store", signal: controller.signal
+      });
+      if (!response.ok) return null;
+      const doc = new DOMParser().parseFromString(await response.text(), "text/html");
+      const next = JSON.parse(doc.querySelector('meta[name="taxel"]').content);
+      if (/^[a-f0-9]{64}$/.test(next.bundle) && /^[a-f0-9]{16}$/.test(next.shell)) return next;
+    } catch { /* Keep the current page usable until the network recovers. */ }
+    finally { clearTimeout(timeout); }
+    return null;
+  }
+
+  function navigateTo(next) {
+    const url = new URL(location.href);
+    const version = next.shell + "-" + next.bundle.slice(0, 16);
+    // Avoid redirect loops while different CDN nodes are catching up.
+    if (url.searchParams.get("v") === version || navigating) return false;
+    url.searchParams.set("v", version);
+    navigating = true;
+    location.replace(url);
+    return true;
+  }
+
+  function applyUpdate() {
+    if (!pending || locked || document.hidden || document.querySelector("dialog[open]")) return;
+    if (remembered) {
+      if (!document.activeElement.matches("input,textarea")) navigateTo(pending);
+    } else if (!byId("update-site")) {
+      // A temporary session cannot survive navigation without asking for a password.
+      const button = document.createElement("button");
+      button.id = "update-site";
+      button.textContent = "更新周报";
+      button.onclick = () => navigateTo(pending);
+      byId("lock-site").before(button);
+    }
+  }
+
+  function checkUpdates() {
+    if (locked || navigating || document.hidden || checking) return;
+    checking = latestConfig().then(next => {
+      if (!next || locked) return;
+      if (next.bundle === config.bundle && next.shell === config.shell) return;
+      pending = next;
+      applyUpdate();
+    }).finally(() => { checking = null; });
+  }
 
   function status(message, error = false) {
     byId("notice").textContent = message;
@@ -159,8 +212,24 @@
     script.onload = () => URL.revokeObjectURL(script.src);
     script.onerror = () => alert("周报加载失败，请刷新重试。");
     document.body.append(script);
-    document.addEventListener("visibilitychange", checkExpiry);
-    window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
+    document.addEventListener("visibilitychange", () => {
+      checkExpiry();
+      checkUpdates();
+    });
+    window.addEventListener("pageshow", async event => {
+      if (!event.persisted) return;
+      checkExpiry();
+      if (remembered) {
+        try {
+          if ((await savedKey("get"))?.expires !== expires) return lock(false);
+        } catch { return lock(false); }
+      }
+      checkUpdates();
+    });
+    window.addEventListener("online", checkUpdates);
+    setInterval(checkUpdates, 120000);
+    document.addEventListener("close", applyUpdate, true);
+    document.addEventListener("focusout", () => { if (pending) setTimeout(applyUpdate, 0); });
     checkExpiry();
   }
 
@@ -181,10 +250,16 @@
       status("正在载入周报…");
       const data = JSON.parse(new TextDecoder().decode(await read(config.bundle)));
       if (locked) return;
-      if (saved) expires = saved.expires;
+      if (saved) {
+        expires = saved.expires;
+        remembered = true;
+      }
       else if (byId("remember").checked) {
         expires = Date.now() + lifetime;
-        try { await savedKey("put", {key: kek, expires}); }
+        try {
+          await savedKey("put", {key: kek, expires});
+          remembered = true;
+        }
         catch { alert("浏览器无法记住登录状态，本次仍可阅读。"); }
       }
       if (!locked) await showSite(read, data);
@@ -208,6 +283,12 @@
     if (!window.crypto?.subtle || !window.hashwasm || !window.WebAssembly) {
       status("请使用支持加密的新版浏览器，通过 HTTPS 打开。", true);
       return;
+    }
+    // Resolve a cached entry before fetching a bundle that may have been retired.
+    const latest = await latestConfig();
+    if (latest) {
+      if (latest.shell !== config.shell && navigateTo(latest)) return;
+      config.bundle = latest.bundle;
     }
     try {
       const saved = await savedKey("get");

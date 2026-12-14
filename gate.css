@@ -19,3 +19,5 @@ body:has(#gate){margin:0;background:#f8f8f7}
 #notice{font-size:13px;margin-top:12px;color:#656569;min-height:21px;text-align:center}
 #notice.error{color:#a02035}
 #lock-site{margin-left:auto;padding:6px 12px;border:1px solid #e4d7d9;border-radius:20px;font:14px/1.4 system-ui,sans-serif}
+#update-site{margin-left:auto;padding:6px 10px;border:0;border-radius:20px;background:#99273a;color:white;font:14px/1.4 system-ui,sans-serif;cursor:pointer}
+#update-site+#lock-site{margin-left:6px}
