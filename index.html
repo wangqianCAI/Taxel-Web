@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; img-src blob: data:; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-src blob:">
+<meta name="taxel" content='{"salt": "70e65918b984bab47fd96874b1e3566f", "wrapped": "51da275ebe2feb60eaa86665c52eba9f6a850ab4d1a0ae1632f4bdd0f4da79299e63c2ecebe065abd2b903f55975a2870b2ad4eaa66af93f7758d1f5", "bundle": "2ccc3624aaf2d7fb662f4acdd18df5664ce064d63657019b69bff7fb1691355c"}'>
+<title>Taxel · 加密周报</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="gate.css">
+<script defer src="argon2.umd.min.js"></script>
+<script defer src="gate.js"></script>
+</head>
+<body>
+<main id="gate">
+  <form id="unlock">
+    <div class="wordmark"><span aria-hidden="true"><i></i><i></i><i></i><i></i></span>Taxel<b>.</b></div>
+    <h1>解锁周报</h1>
+    <p>输入访问密码，即可阅读周报和全部研究笔记。</p>
+    <label for="password">访问密码</label>
+    <div class="entry"><input id="password" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required><button id="reveal" type="button">显示</button></div>
+    <label class="remember"><input type="checkbox" id="remember">在此设备上记住 30 天</label>
+    <button id="submit" type="submit" disabled>解锁</button>
+    <div id="notice" role="status" aria-live="polite">正在准备解锁…</div>
+    <noscript>请启用 JavaScript 后重新打开。</noscript>
+  </form>
+</main>
+</body>
+</html>
